@@ -55,6 +55,10 @@ export interface ImportSelection {
 
 export const DEFAULT_SELECTION: ImportSelection = { direction: 'newest', count: null };
 
+// How the imported pins were ordered: by when they were saved, or by the
+// board's own display order (always for "All", and the fallback otherwise).
+export type PinOrder = 'saved-date' | 'board';
+
 export interface BoardMeta {
   pinCount: number;
   boardName: string;
@@ -63,9 +67,9 @@ export interface BoardMeta {
 // Messages sent from the plugin sandbox (code.ts) to the UI (ui.tsx)
 export type MessageToUI =
   | { type: 'board-loaded'; meta: BoardMeta }
-  | { type: 'fetch-progress'; found: number }
+  | { type: 'fetch-progress'; found: number; scanned?: number }
   | { type: 'import-progress'; completed: number; total: number }
-  | { type: 'import-complete'; imported: number; failed: number; truncated: boolean }
+  | { type: 'import-complete'; imported: number; failed: number; truncated: boolean; dateOrderUnavailable: boolean }
   | { type: 'error'; message: string };
 
 // Messages sent from the UI (ui.tsx) to the plugin sandbox (code.ts)

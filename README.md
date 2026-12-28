@@ -51,8 +51,8 @@ else).
 2. Choose how many to import: presets (20 / 50 / 100 / All — picking one
    larger than the board just imports everything it has, no error) or
    **Custom** for an exact number, and — for anything less than all —
-   whether you want the **newest** or **oldest** pins in the board's
-   current order
+   whether you want the most recently saved (**newest**) or the
+   **oldest** pins
 3. Toggle settings: preserve section structure, add a color-distribution
    bar under each image, import full-size images, pull in carousel images,
    add a source link back to each pin
@@ -151,10 +151,12 @@ never just disappears — it's just less detailed for that one image.
 - Depends on a proxy you deploy and keep running — see "Setup" above
 - "Select which sections to import" (from the reference plugin) is not
   implemented — sections are all-or-nothing via "Preserve section structure"
-- "Newest"/"Oldest" reflects the board's current pin order (top-to-bottom,
-  left-to-right as Pinterest returns it), not necessarily exact save
-  timestamps — if pins were manually rearranged on a board, that reordering
-  is what "newest"/"oldest" follows
+- "Newest"/"Oldest" follows real save dates. The board feed has none, so the
+  plugin walks the owner's profile feed (`UserPinsResource`, newest first) and
+  keeps this board's pins. "Oldest" has to walk the whole profile (about 3s
+  per 250 pins). On collaborative boards, for owners with more than ~10,000
+  pins, or if that request fails, it falls back to the board's display order
+  and says so when the import finishes. "All" always uses the display order
 - The color-distribution bar can silently fall back to a single color per
   image if the proxy's CPU budget is exceeded — see above
 - If Pinterest changes their page's embedded JSON structure, parsing in

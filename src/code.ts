@@ -12,7 +12,9 @@ figma.showUI(__html__, {
   themeColors: true,
 });
 
-let cancelled = false;
+// Bumped by every new import and by Cancel, so an import still waiting on the
+// network can tell it has been superseded and stop.
+let currentRun = 0;
 
 function send(message: MessageToUI) {
   figma.ui.postMessage(message);
@@ -57,7 +59,8 @@ async function layoutSection(
   items: PinItem[],
   layout: LayoutOptions,
   origin: { x: number; y: number },
-  onItemDone: (failed: boolean) => void
+  onItemDone: (failed: boolean) => void,
+  isCancelled: () => boolean
 ): Promise<FrameNode> {
   const frame = figma.createFrame();
   frame.name = title;
@@ -69,7 +72,7 @@ async function layoutSection(
   const rowHeights: number[] = [];
 
   for (let i = 0; i < items.length; i++) {
-    if (cancelled) break;
+    if (isCancelled()) break;
     const pin = items[i];
 
     const wantsColorBar = !!pin.dominantColor;
@@ -158,12 +161,17 @@ async function importBoard(
   layout: LayoutOptions,
   selection: ImportSelection
 ) {
-  cancelled = false;
+  const run = ++currentRun;
+  const isCancelled = () => run !== currentRun;
 
   try {
-    const rawPins = await fetchAllPins(boardUrl, selection, {
-      onProgress: (found) => send({ type: 'fetch-progress', found }),
+    const { pins: rawPins, order } = await fetchAllPins(boardUrl, selection, {
+      onProgress: (found, scanned) => {
+        if (!isCancelled()) send({ type: 'fetch-progress', found, scanned });
+      },
+      isCancelled,
     });
+    if (isCancelled()) return;
 
     if (rawPins.length === 0) {
       send({ type: 'error', message: 'No pins found on this board.' });
@@ -178,7 +186,7 @@ async function importBoard(
     const onItemDone = (failed: boolean) => {
       processed++;
       if (failed) failedCount++;
-      send({ type: 'import-progress', completed: processed, total });
+      if (!isCancelled()) send({ type: 'import-progress', completed: processed, total });
     };
 
     const sections = new Map<string, PinItem[]>();
@@ -193,8 +201,8 @@ async function importBoard(
     const originX = figma.viewport.center.x - layout.frameWidth / 2;
 
     for (const [title, sectionItems] of sections) {
-      if (cancelled) break;
-      const frame = await layoutSection(title, sectionItems, layout, { x: originX, y: cursorY }, onItemDone);
+      if (isCancelled()) break;
+      const frame = await layoutSection(title, sectionItems, layout, { x: originX, y: cursorY }, onItemDone, isCancelled);
       createdFrames.push(frame);
       cursorY += frame.height + layout.gap * 2;
     }
@@ -204,13 +212,16 @@ async function importBoard(
       figma.viewport.scrollAndZoomIntoView(createdFrames);
     }
 
+    if (isCancelled()) return;
     send({
       type: 'import-complete',
       imported: processed - failedCount,
       failed: failedCount,
       truncated: rawPins.length >= MAX_PINS,
+      dateOrderUnavailable: selection.count != null && order === 'board',
     });
   } catch (err) {
+    if (isCancelled()) return;
     send({ type: 'error', message: describeError(err) });
   }
 }
@@ -241,7 +252,7 @@ figma.ui.onmessage = async (message: MessageToPlugin) => {
       await importBoard(message.boardUrl, message.options, message.layout, message.selection);
       break;
     case 'cancel-import':
-      cancelled = true;
+      currentRun++;
       break;
   }
 };

@@ -67,13 +67,20 @@ function App() {
       setCustomValue('');
       setStatus('');
     } else if (message.type === 'fetch-progress') {
-      setStatus(`Found ${message.found} pins so far...`);
+      setStatus(
+        message.scanned != null
+          ? `Checking save dates: ${message.found} found (${message.scanned} pins checked)...`
+          : `Found ${message.found} pins so far...`
+      );
     } else if (message.type === 'import-progress') {
       setStatus(`Placing ${message.completed} / ${message.total}...`);
     } else if (message.type === 'import-complete') {
       setImporting(false);
       const truncatedNote = message.truncated ? ' (board is large — first pins only)' : '';
-      setStatus(`Done: ${message.imported} imported, ${message.failed} failed${truncatedNote}.`);
+      const orderNote = message.dateOrderUnavailable
+        ? " Save dates weren't available for this board, so pins were picked by board order."
+        : '';
+      setStatus(`Done: ${message.imported} imported, ${message.failed} failed${truncatedNote}.${orderNote}`);
     } else if (message.type === 'error') {
       setLoadingBoard(false);
       setImporting(false);
