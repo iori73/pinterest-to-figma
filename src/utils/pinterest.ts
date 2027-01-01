@@ -1,4 +1,4 @@
-import { BoardImportOptions, PinItem, MAX_PINS, ImportSelection, BoardMeta } from '../types';
+import { BoardImportOptions, PinItem, MAX_PINS, ImportSelection, BoardMeta, PinOrder } from '../types';
 import { PINTEREST_PROXY_URL } from '../config';
 
 interface RawPinImage {
@@ -16,6 +16,13 @@ interface RawPin {
   title?: string;
   board_section?: { id: string; title: string } | null;
   carousel_data?: { carousel_slots: Array<{ images: Record<string, RawPinImage> }> } | null;
+  // Only present on pins from UserPinsResource (see fetchBoardPinsByDate).
+  created_at?: string;
+  board?: { id: string } | null;
+}
+
+function isUsablePin(pin: RawPin | null): pin is RawPin {
+  return !!pin && pin.type === 'pin' && !!pin.images;
 }
 
 interface ParsedBoardUrl {
@@ -28,6 +35,7 @@ interface ParsedBoardUrl {
 interface RawBoard {
   name?: string;
   pin_count?: number;
+  collaborator_count?: number;
 }
 
 // Figma's plugin sandbox enforces standard browser CORS on fetch(), and
@@ -123,10 +131,65 @@ async function fetchBoardPage(
 
   const json = await res.json();
   const resourceResponse = json?.resource_response ?? {};
-  const pins: RawPin[] = (resourceResponse.data ?? []).filter(
-    (pin: RawPin | null): pin is RawPin => !!pin && pin.type === 'pin' && !!pin.images
-  );
+  const pins: RawPin[] = (resourceResponse.data ?? []).filter(isUsablePin);
   return { pins, bookmark: resourceResponse.bookmark ?? null };
+}
+
+const USER_PINS_PAGE_SIZE = 250;
+// Each page takes ~3s, so this bounds a scan at roughly two minutes.
+const MAX_USER_PINS_PAGES = 40;
+
+// The board feed has no save dates, and its order is Pinterest's display
+// order: a pin saved a minute ago can sit at position 100+. The owner's
+// profile feed does come newest-saved first, across all of their boards, so
+// walking it and keeping only this board's pins gives the real save order.
+//
+// Returns null when that order can't be established (request failed, or the
+// owner has more pins than we're willing to scan), so the caller can fall
+// back to the board's own order.
+async function fetchBoardPinsByDate(
+  parsed: ParsedBoardUrl,
+  boardId: string,
+  stopAfter: number | null,
+  callbacks: FetchPinsCallbacks
+): Promise<RawPin[] | null> {
+  const pins: RawPin[] = [];
+  let bookmark: string | null = null;
+  let scanned = 0;
+
+  for (let page = 0; page < MAX_USER_PINS_PAGES; page++) {
+    if (callbacks.isCancelled?.()) return pins;
+
+    const options: Record<string, unknown> = {
+      username: parsed.username,
+      field_set_key: 'grid_item',
+      page_size: USER_PINS_PAGE_SIZE,
+    };
+    if (bookmark) options.bookmarks = [bookmark];
+    const data = encodeURIComponent(JSON.stringify({ options, context: {} }));
+
+    let response: { data?: Array<RawPin | null>; bookmark?: string | null } | undefined;
+    try {
+      const res = await fetch(proxied(`https://${parsed.hostname}/resource/UserPinsResource/get/?data=${data}`));
+      if (!res.ok) return null;
+      response = (await res.json())?.resource_response;
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(response?.data)) return null;
+
+    scanned += response.data.length;
+    for (const pin of response.data) {
+      if (isUsablePin(pin) && pin.board?.id === boardId) pins.push(pin);
+    }
+    callbacks.onProgress?.(pins.length, scanned);
+
+    if (stopAfter != null && pins.length >= stopAfter) return pins.slice(0, stopAfter);
+    bookmark = response.bookmark ?? null;
+    if (!bookmark || bookmark === '-end-') return pins;
+  }
+
+  return null;
 }
 
 function assertProxyConfigured() {
@@ -189,11 +252,12 @@ async function loadInitialBoardState(boardUrlInput: string): Promise<InitialBoar
   const feedKey = Object.keys(boardFeedResources)[0];
   const feedEntry = feedKey ? boardFeedResources[feedKey] : null;
 
-  const initialPins: RawPin[] = (feedEntry?.data ?? []).filter(
-    (pin: RawPin | null): pin is RawPin => !!pin && pin.type === 'pin' && !!pin.images
-  );
+  const initialPins: RawPin[] = (feedEntry?.data ?? []).filter(isUsablePin);
 
-  return { parsed, boardId, board, initialPins, initialBookmark: feedEntry?.bookmark ?? null };
+  // Pinterest renamed this field to nextBookmark; without it, paging silently
+  // stops after the first page.
+  const initialBookmark: string | null = feedEntry?.nextBookmark ?? feedEntry?.bookmark ?? null;
+  return { parsed, boardId, board, initialPins, initialBookmark };
 }
 
 // Fetches just enough to show the user the board's total pin count before
@@ -207,26 +271,48 @@ export async function fetchBoardMeta(boardUrlInput: string): Promise<BoardMeta> 
 }
 
 export interface FetchPinsCallbacks {
-  onProgress?: (found: number) => void;
+  // scanned is set only while walking the owner's profile feed for save dates.
+  onProgress?: (found: number, scanned?: number) => void;
+  isCancelled?: () => boolean;
+}
+
+export interface FetchedPins {
+  pins: RawPin[];
+  order: PinOrder;
 }
 
 export async function fetchAllPins(
   boardUrlInput: string,
   selection: ImportSelection,
   callbacks: FetchPinsCallbacks = {}
-): Promise<RawPin[]> {
-  const { parsed, boardId, initialPins, initialBookmark } = await loadInitialBoardState(boardUrlInput);
+): Promise<FetchedPins> {
+  const { parsed, boardId, board, initialPins, initialBookmark } = await loadInitialBoardState(boardUrlInput);
+
+  // "All" keeps the board's own order. Collaborative boards also contain other
+  // people's pins, which the owner's profile feed doesn't list.
+  if (selection.count != null && !board.collaborator_count) {
+    const stopAfter = selection.direction === 'newest' ? selection.count : null;
+    const dated = await fetchBoardPinsByDate(parsed, boardId, stopAfter, callbacks);
+    if (dated && (dated.length > 0 || callbacks.isCancelled?.())) {
+      return {
+        pins: selection.direction === 'newest' ? dated : dated.slice(-selection.count),
+        order: 'saved-date',
+      };
+    }
+  }
 
   let pins = initialPins;
   let bookmark = initialBookmark;
   callbacks.onProgress?.(pins.length);
 
+  // Board-order fallback from here on: "newest" means the top of the board.
   // "Newest N" can stop as soon as we have enough — cheaper than a full
   // scan. "Oldest N" and "All" both need to walk the whole board (capped
   // at MAX_PINS) since we don't know where the tail is until we get there.
   const canStopEarly = selection.direction === 'newest' && selection.count != null;
 
   while (bookmark && pins.length < MAX_PINS) {
+    if (callbacks.isCancelled?.()) break;
     if (canStopEarly && pins.length >= (selection.count as number)) break;
     const page = await fetchBoardPage(parsed.hostname, boardId, parsed.boardUrlPath, bookmark);
     pins = pins.concat(page.pins);
@@ -235,8 +321,11 @@ export async function fetchAllPins(
   }
 
   const bounded = pins.slice(0, MAX_PINS);
-  if (selection.count == null) return bounded; // "All" — direction is irrelevant to the same full set
-  return selection.direction === 'newest' ? bounded.slice(0, selection.count) : bounded.slice(-selection.count);
+  if (selection.count == null) return { pins: bounded, order: 'board' }; // "All": direction is irrelevant to the same full set
+  return {
+    pins: selection.direction === 'newest' ? bounded.slice(0, selection.count) : bounded.slice(-selection.count),
+    order: 'board',
+  };
 }
 
 function pickImage(images: Record<string, RawPinImage>, fullSize: boolean): RawPinImage | null {
