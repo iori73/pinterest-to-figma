@@ -198,4 +198,20 @@
 - キャンセルを実行ごとの番号で判定（日時の走査は長いので、走査中のキャンセルも効くように）
 - 確認: ビルド済み dist/code.js を模擬 figma + 本番 Worker で実行。Newest 20 / Oldest 5 は保存日時順と一致、All は181件、
   取得失敗時のボード順、走査中のキャンセルも通過。所要は Newest 20 が約7〜10秒、Oldest が約53秒（所有者の全3,254ピンを走査）
-- 未確認: Figma デスクトップ実機での動作
+- Figma デスクトップ実機: 2027-01-01 に河野が確認済み（下の記録を参照）
+
+[2027-01-01] PR #3 をマージ、実機確認OK。Community の公開版はまだ Version 1
+- PR #3 を main にマージ（e72063e）。本体フォルダで git pull → npm install → npm run build 済み。
+  dist/code.js はテスト済みのビルドと一致
+- 河野が Figma デスクトップの開発版で動作を確認（「きた。ok」）
+- 公開ページを確認: 公開中は Version 1（2026-09-07）、利用者240人、いいね8。
+  上の2件の不具合（Newest が最新を落とす、All が25件で止まる）は公開版に残っている
+- PUBLISHING.md 冒頭の「draft, not submitted」は古い。現状はこのファイルと README の Status を見る
+- 次: Publish new version で Version 2 を公開（ボタンは河野）
+  What's new の案（英語）:
+    Newest and Oldest now follow the date each pin was saved, so pins you just added are included.
+    Fixed "All" stopping after 25 pins.
+- 残っている別件:
+  - 新アイコン（パレットグリッド、2990416）は worktree-curried-brewing-mochi ブランチにだけある。未 push・main 未反映
+  - カバー画像の作り直し、紹介記事（手元の下書き。「新しい順」の説明は今回の仕組みに合わせて直す）
+  - CMYK の JPEG は、Figma に直接アップロードしたとき空白になった。プラグイン経由での挙動は未確認
