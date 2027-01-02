@@ -242,3 +242,14 @@
 - 概念: 玉＝ピンの頭。i・f・g・a の玉を丸に置き換え、2つの単語で色を交換した
 - 書体: Pinterest は Oleo Script Swash Caps Bold、to figma は Playfair Display Black（どちらも Google Fonts）。色は A 版と同じ
 - 元データは Figma（アウトライン化済み）: https://www.figma.com/design/YoJY5zBTr7nbpN66yg62yL
+
+[2027-01-02] 「I が矢印」のデザインに決定。アイコン・カバー・プラグインの画面を作り直し
+- 河野が案1を採用: PINTEREST の I と FIGMA の I が共通なので、ピンクの I を矢印にして朱の I に刺す。カバーではこの矢印が「to」の代わり
+- 実物: assets/arrow/（icon-128.png、cover.png、svg）。元は scripts/build-arrow.py（輪郭を計算して描く。フォント不使用）
+- 色: ワイン #4A0820、ピンク #FFB8CC、朱 #FF5436。白い背景だと小さいときにピンクが消えるので、背景はワイン
+- A 版（assets/wall/）・B 版（assets/terminals/）・最初の版（assets/bold/）は不採用
+- プラグインの画面（src/ui.tsx、src/ui.css）: 上のピンク＝Pinterest 側、下の朱＝Figma 側で次に押すボタン。画像が置かれる割合だけピンクの I が沈む
+  - 設定はボードを読み込んだ後だけ出す。ダークモードの背景に対応。ウィンドウの高さ 560→640
+  - 読み込み・取り込みの処理とメッセージの形は変えていない
+- 確認: ビルドと型チェック、ブラウザで9つの状態＋進み具合5段階＋キャンセル。Figma デスクトップでの実機確認はまだ
+- 次: 河野の実機確認 → PR #7 をマージ → Publish new version（画面・アイコン・カバーを一緒に）→ ポートフォリオの画像を差し替え

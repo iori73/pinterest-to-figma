@@ -8,7 +8,7 @@ const COLOR_BAR_GAP = 6;
 
 figma.showUI(__html__, {
   width: 340,
-  height: 560,
+  height: 640,
   themeColors: true,
 });
 

@@ -1,0 +1,116 @@
+/* Same parts as the icon: pink is Pinterest, red is Figma, and the pink I
+   drives into the red one. The gaps show Figma's own background, so the window
+   sits in light and dark themes. */
+:root {
+  --wine: #4a0820;
+  --pink: #ffb8cc;
+  --pale: #ffe3eb;
+  --red: #ff5436;
+  --gap: 6px;
+  --column: 104px;
+  --point: 48px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body, #root { height: 100%; }
+
+body {
+  font: 500 12px/1.4 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--wine);
+  background: var(--figma-color-bg, #fff);
+  overflow: hidden;
+}
+
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+
+.window { height: 100%; display: flex; flex-direction: column; gap: var(--gap); }
+.from { flex: 1; min-height: 0; overflow-y: auto; background: var(--pink); padding: 18px 16px 16px; }
+.to { flex: none; height: 108px; position: relative; display: flex; }
+.start .to { height: 236px; }
+
+/* Pinterest side */
+.headline { display: block; font-size: 24px; font-weight: 800; line-height: 1.08; letter-spacing: -.03em; }
+.start .headline { font-size: 34px; margin-bottom: 18px; }
+.board-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.board-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
+
+.field { width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 0; background: #fff; font-size: 14px; }
+.field::placeholder { color: #8a5a69; opacity: 1; }
+.field:disabled { background: var(--pale); }
+.field-count { height: 36px; margin-top: 4px; font-size: 12px; }
+.field[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--wine); }
+.hint { margin-top: 8px; }
+
+.link { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.link:disabled { opacity: .5; }
+
+fieldset { border: 0; margin-top: 16px; }
+fieldset:disabled { opacity: .5; }
+legend { font-weight: 700; margin-bottom: 6px; }
+
+.segments { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.segments-2 { grid-template-columns: repeat(2, 1fr); margin-top: 4px; }
+.segment { height: 34px; background: var(--pale); font-weight: 700; }
+.segment:hover:enabled:not([aria-pressed='true']) { background: #fff; }
+.segment[aria-pressed='true'] { background: var(--wine); color: var(--pink); }
+
+.setting { display: flex; gap: 10px; padding: 5px 0; cursor: pointer; }
+.setting-label, .setting-description { display: block; line-height: 1.35; }
+.setting-label { font-weight: 700; }
+.setting-description { font-size: 11px; }
+.setting input {
+  appearance: none; flex: none; width: 18px; height: 18px; margin-top: 1px;
+  background: var(--pale); box-shadow: inset 0 0 0 1.5px var(--wine); cursor: inherit;
+}
+.setting:hover input:enabled:not(:checked) { background: #fff; }
+.setting input:checked {
+  background: var(--wine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3.2 3.2L14 5.8' fill='none' stroke='%23ffb8cc' stroke-width='2.6'/%3E%3C/svg%3E");
+}
+
+.notice { margin-top: 14px; padding: 10px 12px; font-weight: 600; overflow-wrap: anywhere; }
+.notice-info { background: var(--pale); }
+.notice-error { background: var(--wine); color: var(--pink); }
+
+/* Figma side */
+.action {
+  flex: 1; margin-right: calc(var(--column) + var(--gap)); padding: 14px 16px;
+  display: flex; align-items: flex-end; text-align: left;
+  background: var(--red); border-top-left-radius: 44px;
+  font-size: 22px; font-weight: 800; line-height: 1.08; letter-spacing: -.03em;
+}
+.start .action { border-top-left-radius: 84px; font-size: 30px; }
+button.action:hover:enabled { background: #ff6a4f; }
+button.action:disabled { color: rgba(74, 8, 32, .6); }
+button.action:focus-visible { outline-offset: -5px; }
+.action-busy { align-items: flex-end; justify-content: space-between; gap: 8px; font-size: 16px; padding-bottom: 12px; }
+.action-busy .detail { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.action-busy .link { font-size: 12px; letter-spacing: 0; padding: 4px 0; margin-bottom: -4px; }
+
+.arrow {
+  --y: calc(var(--p, 0) * 100%);
+  position: absolute; right: 0; top: calc(-1 * var(--gap)); bottom: 0; width: var(--column);
+  overflow: hidden; pointer-events: none;
+}
+.start .arrow { --point: 52px; }
+.arrow i { position: absolute; inset: 0; transition: clip-path .25s ease-out; }
+.arrow-to {
+  background: var(--red);
+  clip-path: polygon(0 calc(var(--y) + 8px), 50% calc(var(--y) + var(--point) + 8px), 100% calc(var(--y) + 8px), 100% 200%, 0 200%);
+}
+.arrow-from {
+  --y: calc(var(--p, 0) * (100% - 20px));
+  background: var(--pink); margin-top: -20px; padding-top: 20px; /* reaches up under the pink panel while it moves */
+  clip-path: polygon(0 0, 100% 0, 100% calc(var(--y) + 20px), 50% calc(var(--y) + var(--point) + 20px), 0 calc(var(--y) + 20px));
+}
+.arrow-busy i { animation: push .9s ease-in-out infinite alternate; }
+@keyframes push { from { transform: none; } to { transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .arrow i { transition: none; }
+  .arrow-busy i { animation: none; }
+}
