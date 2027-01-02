@@ -45,12 +45,12 @@ else).
 
 ## Status (January 2, 2027)
 
-- **Live on Figma Community: Version 2** (January 2, 2027), 241 users:
+- **Live on Figma Community: Version 3** (January 2, 2027), 242 users:
   https://www.figma.com/community/plugin/1678794201557473584
-- Version 2 fixes "Newest" missing recently saved pins and "All" stopping at
+- Version 3 redesigns the plugin window, icon and cover (`assets/arrow/`), shows
+  each import option as a picture, and adds an Open Pinterest button (#7)
+- Version 2 fixed "Newest" missing recently saved pins and "All" stopping at
   25 pins (#3)
-- Next: publish the redesigned plugin window, with the icon and cover in
-  `assets/arrow/`
 
 ## What it does
 

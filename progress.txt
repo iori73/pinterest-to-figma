@@ -262,3 +262,8 @@
 - 河野の指摘「URL を貼るには先に Pinterest を開く必要がある」→ 最初の画面に「Open Pinterest」を追加。figma.openExternal で https://www.pinterest.com/ をブラウザで開く。説明は「Open a public board there, then copy its link.」
 - 最初の画面のスクロールバー（河野の画面に出ていた）: 表示できる高さが約436px 未満だと再現。低い画面では下の朱の面が先に縮むようにした。河野の画面での原因がこれかは未確認
 - 公開フォームのサムネイルは 1920x1080 推奨。1920x960 のカバーは左右が切れた（河野の画面で確認）→ cover を 1920x1080 で作り直し、カルーセル carousel1.png（画面3つ）も 1920x1080 で追加
+
+[2027-01-02] Version 3 を公開（河野）。公開ページで Version 3・ユーザー242人・カバーが切れていないことを確認
+- 公開した中身: PR #7 のビルド。画面・アイコン・カバー・掲載文を更新
+- 再発防止: カバーのサイズ間違いは、共通の手順書が 1920x960 のままだったのが原因（この記録には前から 1920x1080 と書いてあった）。共通ツール ~/dev/figma-plugin/tools/community-image.cjs を作り、手順書と CLAUDE.md を直した。この repo の render-asset.cjs も、違うサイズの cover / carousel / icon を書き出さない
+- 残り: PR #7 のマージ（河野の確認後）、ポートフォリオの画像の差し替え
