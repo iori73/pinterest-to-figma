@@ -15,12 +15,13 @@ import {
 
 type SettingKey = keyof BoardImportOptions;
 
-const SETTINGS: Array<{ key: SettingKey; label: string; description: string }> = [
-  { key: 'addDominantColor', label: 'Color bars', description: "Each image's main colors, in proportion" },
-  { key: 'preserveSections', label: 'Board sections', description: 'One frame for each section' },
-  { key: 'importFullSize', label: 'Full-size images', description: 'Original resolution, slower' },
-  { key: 'importCarousel', label: 'Carousel images', description: 'Every image in a pin, not just the first' },
-  { key: 'addSourceLink', label: 'Source links', description: 'Link each image back to its pin' },
+// Each picture is drawn twice: without the option and with it.
+const SETTINGS: Array<{ key: SettingKey; label: string; description: string; wide?: boolean; Art: (p: { on: boolean }) => JSX.Element }> = [
+  { key: 'addDominantColor', label: 'Color bars', description: "Each image's colors, in proportion", wide: true, Art: ColorBarsArt },
+  { key: 'preserveSections', label: 'Sections', description: 'A frame for each', Art: SectionsArt },
+  { key: 'importFullSize', label: 'Full size', description: 'Original, slower', Art: FullSizeArt },
+  { key: 'importCarousel', label: 'Carousels', description: 'Every image', Art: CarouselArt },
+  { key: 'addSourceLink', label: 'Source links', description: 'Back to the pin', Art: SourceLinkArt },
 ];
 
 const COUNT_PRESETS = [20, 50, 100];
@@ -277,15 +278,19 @@ function App() {
 
         <fieldset disabled={importing}>
           <legend>Include</legend>
-          {SETTINGS.map((setting) => (
-            <label className="setting" key={setting.key}>
-              <input type="checkbox" checked={options[setting.key]} onChange={() => toggle(setting.key)} />
-              <span>
-                <span className="setting-label">{setting.label}</span>
-                <span className="setting-description">{setting.description}</span>
-              </span>
-            </label>
-          ))}
+          <div className="options">
+            {SETTINGS.map(({ key, label, description, wide, Art }) => (
+              <label className={`option ${wide ? 'option-wide' : ''}`} key={key}>
+                <input type="checkbox" checked={options[key]} onChange={() => toggle(key)} />
+                <span className="option-art">
+                  <Art on={options[key]} />
+                  <i className="tick" />
+                </span>
+                <span className="option-label">{label}</span>
+                <span className="option-description">{description}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         {noticeBox}
       </div>
@@ -317,6 +322,96 @@ function Segment({ on, onClick, children }: { on: boolean; onClick: () => void; 
     <button type="button" className="segment" aria-pressed={on} onClick={onClick}>
       {children}
     </button>
+  );
+}
+
+// A stand-in for an imported image.
+function Pic({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return (
+    <svg x={x} y={y} width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+      <rect width={w} height={h} fill="#ffb8cc" />
+      <circle cx={w * 0.68} cy={h * 0.34} r={Math.min(w, h) * 0.17} fill="#ff5436" />
+      <path d={`M0 ${h}V${h * 0.78}L${w * 0.34} ${h * 0.46}L${w} ${h}Z`} fill="#fff" />
+    </svg>
+  );
+}
+
+function Art({ width = 100, children }: { width?: number; children: React.ReactNode }) {
+  return (
+    <svg viewBox={`0 0 ${width} 60`} aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function ColorBarsArt({ on }: { on: boolean }) {
+  return (
+    <Art width={204}>
+      {[22, 78, 134].map((x) => (
+        <g key={x}>
+          <Pic x={x} y={on ? 9 : 13} w={48} h={34} />
+          {on && (
+            <>
+              <rect x={x} y={46} width={30} height={6} fill="#ffb8cc" />
+              <rect x={x + 30} y={46} width={11} height={6} fill="#fff" />
+              <rect x={x + 41} y={46} width={7} height={6} fill="#ff5436" />
+            </>
+          )}
+        </g>
+      ))}
+    </Art>
+  );
+}
+
+function SectionsArt({ on }: { on: boolean }) {
+  const cells = on ? [[15, 26], [15, 39], [57, 26], [57, 39]] : [[24, 14], [51, 14], [24, 32], [51, 32]];
+  return (
+    <Art>
+      {on &&
+        [10, 52].map((x) => (
+          <g key={x}>
+            <rect x={x} y={14} width={20} height={4} fill="#ff5436" />
+            <rect x={x + 1} y={22} width={36} height={32} fill="none" stroke="#ff5436" strokeWidth={2} />
+          </g>
+        ))}
+      {cells.map(([x, y]) => (
+        <Pic key={`${x}-${y}`} x={on ? x + 2 : x} y={y} w={24} h={on ? 11 : 15} />
+      ))}
+    </Art>
+  );
+}
+
+function FullSizeArt({ on }: { on: boolean }) {
+  return <Art>{on ? <Pic x={12} y={6} w={76} h={48} /> : <Pic x={36} y={21} w={28} h={18} />}</Art>;
+}
+
+function CarouselArt({ on }: { on: boolean }) {
+  return (
+    <Art>
+      {on ? (
+        [8, 37, 66].map((x) => <Pic key={x} x={x} y={22} w={26} h={30} />)
+      ) : (
+        <>
+          <rect x={51} y={19} width={18} height={22} fill="none" stroke="#4a0820" strokeDasharray="3 2.4" />
+          <rect x={45} y={17} width={18} height={26} fill="#ffe3eb" stroke="#4a0820" strokeDasharray="3 2.4" />
+          <Pic x={31} y={15} w={26} h={30} />
+        </>
+      )}
+    </Art>
+  );
+}
+
+function SourceLinkArt({ on }: { on: boolean }) {
+  return (
+    <Art>
+      <Pic x={26} y={13} w={48} h={34} />
+      {on && (
+        <g>
+          <circle cx={74} cy={45} r={11} fill="#ff5436" stroke="#4a0820" strokeWidth={2} />
+          <path d="M70 49L78 41M71.5 41H78V47.5" fill="none" stroke="#4a0820" strokeWidth={2.4} />
+        </g>
+      )}
+    </Art>
   );
 }
 

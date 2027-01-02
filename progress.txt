@@ -256,3 +256,6 @@
 - 画像の作業場は Figma の Thumbnail-Icon ファイル（河野の指定）。完成版のアイコン・カバー・画面はここの Pinterest to Figma セクションに置いた:
   https://www.figma.com/design/t1TmZXTMJG8QpnIyEwnXBu/Thumbnail-Icon?node-id=1600-842
   途中の案（A・B・C 版、ロゴの資料）は別ファイル YoJY5zBTr7nbpN66yg62yL に残っている。今後は使わない
+- 河野の指摘「チェックボックスだけでなく、プレビューのような絵がほしい」→ Include の5項目を絵のタイルにした。オフは「入れない状態」、オンは「入れた状態」の絵に変わる（src/ui.tsx の *Art）。項目名は Sections / Full size / Carousels に短縮。送る設定の中身は同じ
+- Figma デスクトップで新しい画面が出ることは河野の画面で確認。ボードの取り込みまで通す確認はまだ
+- Figma が読むのは本体フォルダの dist/。ブランチのビルドを試すときは、ここに dist をコピーする
