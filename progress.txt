@@ -215,3 +215,14 @@
   - 新アイコン（パレットグリッド、2990416）は worktree-curried-brewing-mochi ブランチにだけある。未 push・main 未反映
   - カバー画像の作り直し、紹介記事（手元の下書き。「新しい順」の説明は今回の仕組みに合わせて直す）
   - CMYK の JPEG は、Figma に直接アップロードしたとき空白になった。プラグイン経由での挙動は未確認
+
+[2027-01-02] Version 2 を Community に公開。アイコンとカバーを作り直し
+- 河野が Version 2 を公開。公開ページで「Version 2 on January 2, 2027」、利用者241人を確認
+- アイコンとカバーを Font Sense と同じスタイル A（ボールド）で新しく作った。掲載ページへの反映はまだ
+  - 実物: assets/bold/icon-128.png（128x128）、assets/bold/cover.png（1920x960）。元は同じ場所の html
+  - 絵は高さの違うピンの壁。Pinterest の実画像は他人の著作物なので、自作の平面イラストにした。Pinterest のロゴは使わない
+  - 各ピンの下の色分布バーとカーソルの数字は、worker/color-quantize.js で実際に測った値（scripts/measure-bars.mjs → bars.js）。
+    絵を変えたら measure-bars → render-asset の順に実行する
+  - アイコンは最初、横向きの椅子が小文字の h に見えたので、正面から見た椅子に描き直した
+- 9月の別案（2990416、パレットグリッド）は使わない
+- 次: Figma の掲載ページでアイコンとカバーを差し替える（公開は河野）→ その後、ポートフォリオの p2f-icon / p2f-cover も差し替え

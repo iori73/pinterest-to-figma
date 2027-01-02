@@ -1,0 +1,31 @@
+/* "Bold" set: flat colour tiles, big glyphs, multiplayer cursors whose name tags are typefaces. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;800;900&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@900&family=M+PLUS+1:wght@900&family=EB+Garamond:ital,wght@1,600&family=Bebas+Neue&family=JetBrains+Mono:wght@700&display=block');
+
+:root {
+  --black: #111111; --white: #ffffff; --cream: #fff4e4;
+  --purple: #8a5cff; --pink: #ff5fc8; --orange: #ff6b2c;
+  --yellow: #ffd12e; --green: #2ed47a; --blue: #2f6bff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: var(--black); }
+body { overflow: hidden; position: relative; -webkit-font-smoothing: antialiased; font-family: 'Inter'; }
+
+.a { position: absolute; white-space: nowrap; line-height: 1; }
+.v { writing-mode: vertical-rl; }
+
+/* A tile is one cell of the grid; .g is the big glyph centred in it, .cap the face's name. */
+.t { position: absolute; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.t .g { line-height: 1; }
+.t .cap { position: absolute; left: 12px; bottom: 10px; font-size: 13px; line-height: 1; opacity: .9; }
+
+/* Multiplayer cursor: arrow + a name tag set in the face it names. */
+.cur { position: absolute; z-index: 10; }
+.cur svg { display: block; width: 26px; height: 26px; }
+.cur .tag { display: inline-block; margin: -4px 0 0 18px; padding: 6px 11px 7px; border-radius: 8px;
+            font-size: 17px; line-height: 1; color: var(--white); white-space: nowrap; }
+
+/* Chunky UI frame for the real screenshot. */
+.shot { position: absolute; border: 3px solid var(--black); border-radius: 18px; background: #fff;
+        box-shadow: 10px 10px 0 var(--black); }
+.pill { display: inline-block; padding: 8px 16px 9px; border-radius: 999px; border: 3px solid var(--black);
+        font-weight: 800; font-size: 16px; line-height: 1; background: var(--white); color: var(--black); }
