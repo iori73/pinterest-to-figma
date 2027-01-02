@@ -253,3 +253,6 @@
   - 読み込み・取り込みの処理とメッセージの形は変えていない
 - 確認: ビルドと型チェック、ブラウザで9つの状態＋進み具合5段階＋キャンセル。Figma デスクトップでの実機確認はまだ
 - 次: 河野の実機確認 → PR #7 をマージ → Publish new version（画面・アイコン・カバーを一緒に）→ ポートフォリオの画像を差し替え
+- 画像の作業場は Figma の Thumbnail-Icon ファイル（河野の指定）。完成版のアイコン・カバー・画面はここの Pinterest to Figma セクションに置いた:
+  https://www.figma.com/design/t1TmZXTMJG8QpnIyEwnXBu/Thumbnail-Icon?node-id=1600-842
+  途中の案（A・B・C 版、ロゴの資料）は別ファイル YoJY5zBTr7nbpN66yg62yL に残っている。今後は使わない
