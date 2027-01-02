@@ -235,3 +235,10 @@
 - 書き出し: python3 scripts/build-wall.py → scripts/render-asset.cjs
 - 確認: Font Sense・Vertical Japanese Text・PPTX to Figma のカバーと並べて、型が重ならないことを見た
 - 次: 河野の確認 → 掲載ページで差し替え（公開は河野）→ ポートフォリオの p2f-icon / p2f-cover
+
+[2027-01-02] アイコンとカバーの B 版を追加（assets/terminals/）。A 版（assets/wall/）も残し、どちらにするかは河野が選ぶ
+- 河野の希望: Pinterest と Figma の昔のロゴに共通する、スクリプト体・セリフ体の時期の感じにする
+- 共通点として使ったもの: 線の先の丸い玉と、巻く曲線。ロゴの形そのものは写していない
+- 概念: 玉＝ピンの頭。i・f・g・a の玉を丸に置き換え、2つの単語で色を交換した
+- 書体: Pinterest は Oleo Script Swash Caps Bold、to figma は Playfair Display Black（どちらも Google Fonts）。色は A 版と同じ
+- 元データは Figma（アウトライン化済み）: https://www.figma.com/design/YoJY5zBTr7nbpN66yg62yL
