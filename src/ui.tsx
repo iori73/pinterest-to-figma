@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   MessageToPlugin,
@@ -8,41 +8,42 @@ import {
   DEFAULT_LAYOUT,
   DEFAULT_SELECTION,
   ImportSelection,
+  ImportDirection,
   BoardMeta,
   MAX_PINS,
 } from './types';
 
 type SettingKey = keyof BoardImportOptions;
 
-const SETTINGS: Array<{ key: SettingKey; label: string; description: string }> = [
-  {
-    key: 'preserveSections',
-    label: 'Preserve section structure',
-    description: "Group pins into separate frames matching the board's sections",
-  },
-  {
-    key: 'addDominantColor',
-    label: 'Add color distribution',
-    description: "Add a bar under each image showing its top colors' real share of the picture",
-  },
-  {
-    key: 'importFullSize',
-    label: 'Import full-size images',
-    description: 'Use the original resolution instead of the default preview size',
-  },
-  {
-    key: 'importCarousel',
-    label: 'Carousel images',
-    description: 'Import every image in a multi-image pin, not just the first',
-  },
-  {
-    key: 'addSourceLink',
-    label: 'Add source link',
-    description: 'Attach a clickable hyperlink back to each pin',
-  },
+// Each picture is drawn twice: without the option and with it.
+const SETTINGS: Array<{ key: SettingKey; label: string; description: string; wide?: boolean; Art: (p: { on: boolean }) => JSX.Element }> = [
+  { key: 'addDominantColor', label: 'Color bars', description: "Each image's colors, in proportion", wide: true, Art: ColorBarsArt },
+  { key: 'preserveSections', label: 'Sections', description: 'A frame for each', Art: SectionsArt },
+  { key: 'importFullSize', label: 'Full size', description: 'Original, slower', Art: FullSizeArt },
+  { key: 'importCarousel', label: 'Carousels', description: 'Every image', Art: CarouselArt },
+  { key: 'addSourceLink', label: 'Source links', description: 'Back to the pin', Art: SourceLinkArt },
 ];
 
 const COUNT_PRESETS = [20, 50, 100];
+
+// What the red half of the window is showing.
+type Phase = 'idle' | 'loading' | 'finding' | 'placing' | 'done';
+
+interface Notice {
+  kind: 'error' | 'info';
+  text: string;
+}
+
+const plural = (n: number, noun: string) => `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`;
+
+function post(message: MessageToPlugin) {
+  parent.postMessage({ pluginMessage: message }, '*');
+}
+
+function parseCount(value: string): number | null {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_PINS ? n : null;
+}
 
 function App() {
   const [boardUrl, setBoardUrl] = useState('');
@@ -51,242 +52,381 @@ function App() {
   const [customActive, setCustomActive] = useState(false);
   const [customValue, setCustomValue] = useState('');
   const [boardMeta, setBoardMeta] = useState<BoardMeta | null>(null);
-  const [status, setStatus] = useState<string>('');
-  const [loadingBoard, setLoadingBoard] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [detail, setDetail] = useState('');
+  const [progress, setProgress] = useState(0);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const urlInput = useRef<HTMLInputElement>(null);
+
+  const importing = phase === 'finding' || phase === 'placing';
+  const customInvalid = customActive && parseCount(customValue) === null;
+
+  // Ready to paste as soon as the link field is on screen.
+  useEffect(() => {
+    if (!boardMeta) urlInput.current?.focus();
+  }, [boardMeta]);
 
   window.onmessage = (event: MessageEvent) => {
     const message = event.data.pluginMessage as MessageToUI;
     if (!message) return;
 
     if (message.type === 'board-loaded') {
-      setLoadingBoard(false);
+      setPhase('idle');
       setBoardMeta(message.meta);
       setSelection(DEFAULT_SELECTION);
       setCustomActive(false);
       setCustomValue('');
-      setStatus('');
+      setNotice(null);
     } else if (message.type === 'fetch-progress') {
-      setStatus(
+      setDetail(
         message.scanned != null
-          ? `Checking save dates: ${message.found} found (${message.scanned} pins checked)...`
-          : `Found ${message.found} pins so far...`
+          ? `${plural(message.scanned, 'save date')} checked`
+          : `${plural(message.found, 'pin')} found`
       );
     } else if (message.type === 'import-progress') {
-      setStatus(`Placing ${message.completed} / ${message.total}...`);
+      if (!importing) return; // already cancelled
+      setPhase('placing');
+      setDetail(`${message.completed} of ${message.total}`);
+      setProgress(message.total > 0 ? message.completed / message.total : 0);
     } else if (message.type === 'import-complete') {
-      setImporting(false);
-      const truncatedNote = message.truncated ? ' (board is large — first pins only)' : '';
-      const orderNote = message.dateOrderUnavailable
-        ? " Save dates weren't available for this board, so pins were picked by board order."
-        : '';
-      setStatus(`Done: ${message.imported} imported, ${message.failed} failed${truncatedNote}.${orderNote}`);
+      setPhase('done');
+      setProgress(1);
+      const notes = [`${plural(message.imported, 'image')} on your canvas.`];
+      if (message.failed > 0) notes.push(`${message.failed} couldn't be loaded.`);
+      if (message.truncated) notes.push(`Stopped at the ${MAX_PINS}-pin limit.`);
+      if (message.dateOrderUnavailable) {
+        notes.push("This board has no save dates, so pins were picked in board order.");
+      }
+      setNotice({ kind: 'info', text: notes.join(' ') });
     } else if (message.type === 'error') {
-      setLoadingBoard(false);
-      setImporting(false);
-      setStatus(`Error: ${message.message}`);
+      setPhase('idle');
+      setProgress(0);
+      setNotice({ kind: 'error', text: message.message });
     }
   };
 
-  const toggle = (key: SettingKey) => {
-    setOptions((prev) => ({ ...prev, [key]: !prev[key] }));
+  // Any change after a finished import starts a new one.
+  const edited = () => {
+    if (phase === 'done') {
+      setPhase('idle');
+      setProgress(0);
+    }
+    setNotice(null);
   };
 
-  const handleLoadBoard = () => {
+  const handleLoadBoard = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (phase === 'loading') return;
     if (!boardUrl.trim()) {
-      setStatus('Paste a Pinterest board link first.');
+      setNotice({ kind: 'error', text: 'Paste a Pinterest board link first.' });
+      urlInput.current?.focus();
       return;
     }
-    setLoadingBoard(true);
-    setStatus('Loading board...');
-    const message: MessageToPlugin = { type: 'load-board', boardUrl: boardUrl.trim() };
-    parent.postMessage({ pluginMessage: message }, '*');
+    setNotice(null);
+    setPhase('loading');
+    post({ type: 'load-board', boardUrl: boardUrl.trim() });
   };
 
   const handleChangeBoard = () => {
     setBoardMeta(null);
-    setStatus('');
+    edited();
   };
 
-  const applyPreset = (n: number | null) => {
+  const chooseCount = (count: number | null) => {
+    edited();
     setCustomActive(false);
-    setSelection((s) => ({ ...s, count: n }));
+    setSelection((s) => ({ ...s, count }));
   };
 
-  const activateCustom = () => {
+  const chooseCustom = (value: string) => {
+    edited();
     setCustomActive(true);
-    const n = parseInt(customValue, 10);
-    if (!isNaN(n) && n > 0) {
-      setSelection((s) => ({ ...s, count: Math.min(n, MAX_PINS) }));
-    }
-  };
-
-  const handleCustomChange = (value: string) => {
     setCustomValue(value);
-    const n = parseInt(value, 10);
-    if (!isNaN(n) && n > 0) {
-      setSelection((s) => ({ ...s, count: Math.min(n, MAX_PINS) }));
-    }
+    const count = parseCount(value);
+    if (count !== null) setSelection((s) => ({ ...s, count }));
   };
 
-  const customIsInvalid = customActive && (() => {
-    const n = parseInt(customValue, 10);
-    return !customValue || isNaN(n) || n <= 0;
-  })();
+  const chooseDirection = (direction: ImportDirection) => {
+    edited();
+    setSelection((s) => ({ ...s, direction }));
+  };
+
+  const toggle = (key: SettingKey) => {
+    edited();
+    setOptions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const handleImport = () => {
-    setImporting(true);
-    setStatus('Starting import...');
-    const message: MessageToPlugin = {
-      type: 'import-board',
-      boardUrl: boardUrl.trim(),
-      options,
-      layout: DEFAULT_LAYOUT,
-      selection,
-    };
-    parent.postMessage({ pluginMessage: message }, '*');
+    setNotice(null);
+    setProgress(0);
+    setDetail('');
+    setPhase('finding');
+    post({ type: 'import-board', boardUrl: boardUrl.trim(), options, layout: DEFAULT_LAYOUT, selection });
   };
 
   const handleCancel = () => {
-    const message: MessageToPlugin = { type: 'cancel-import' };
-    parent.postMessage({ pluginMessage: message }, '*');
-    setImporting(false);
-    setStatus('Cancelled.');
+    post({ type: 'cancel-import' });
+    setPhase('idle');
+    setProgress(0);
+    setNotice({ kind: 'info', text: 'Cancelled. Images already placed stay on the canvas.' });
   };
 
-  return (
-    <div className="container">
-      {!boardMeta ? (
-        <div className="section">
-          <div className="section-title">Insert Pinterest board link</div>
-          <div className="url-row">
-            <input
-              type="text"
-              placeholder="https://pinterest.com/username/board/ (any country domain works)"
-              value={boardUrl}
-              onChange={(e) => setBoardUrl(e.target.value)}
-              disabled={loadingBoard}
-            />
-            <button className="btn btn-primary" disabled={loadingBoard} onClick={handleLoadBoard}>
-              Load board
-            </button>
-          </div>
+  const showDirection = customActive || selection.count !== null;
+
+  const noticeBox = (
+    <div aria-live="polite">{notice && <p className={`notice notice-${notice.kind}`}>{notice.text}</p>}</div>
+  );
+
+  if (!boardMeta) {
+    return (
+      <form className="window start" onSubmit={handleLoadBoard}>
+        <div className="from">
+          <label className="headline" htmlFor="board-url">
+            Paste a Pinterest board link
+          </label>
+          <input
+            id="board-url"
+            ref={urlInput}
+            className="field"
+            type="text"
+            spellCheck={false}
+            placeholder="pinterest.com/name/board"
+            value={boardUrl}
+            disabled={phase === 'loading'}
+            onChange={(e) => {
+              setBoardUrl(e.target.value);
+              setNotice(null);
+            }}
+          />
+          <button type="button" className="open-pinterest" onClick={() => post({ type: 'open-pinterest' })}>
+            Open Pinterest
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+              <path d="M2 10L9.5 2.5M3.5 2H10V8.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+          <p className="hint">Open a public board there, then copy its link.</p>
+          {noticeBox}
         </div>
-      ) : (
-        <div className="section">
-          <div className="board-info">
-            <div>
-              <div className="board-name">{boardMeta.boardName}</div>
-              <div className="board-pin-count">~{boardMeta.pinCount} pins</div>
-            </div>
-            <button className="btn-link" disabled={importing} onClick={handleChangeBoard}>
+        <div className="to">
+          <button type="submit" className="action" disabled={phase === 'loading'}>
+            {phase === 'loading' ? 'Loading board…' : 'Load board'}
+          </button>
+          <Arrow busy={phase === 'loading'} />
+        </div>
+      </form>
+    );
+  }
+
+  const importLabel = customInvalid
+    ? 'Import'
+    : selection.count === null
+      ? boardMeta.pinCount > MAX_PINS
+        ? `Import first ${MAX_PINS}`
+        : 'Import all'
+      : `Import ${selection.count}`;
+
+  return (
+    <div className="window">
+      <div className="from">
+        <div className="board">
+          <h1 className="headline board-name" title={boardMeta.boardName}>
+            {boardMeta.boardName}
+          </h1>
+          <div className="board-meta">
+            <span>About {plural(boardMeta.pinCount, 'pin')}</span>
+            <button type="button" className="link" disabled={importing} onClick={handleChangeBoard}>
               Change board
             </button>
           </div>
+        </div>
 
-          <div className="field-label">How many to import</div>
-          <div className="chip-row">
+        <fieldset disabled={importing}>
+          <legend>How many</legend>
+          <div className="segments">
             {COUNT_PRESETS.map((n) => (
-              <button
-                key={n}
-                className={`chip ${!customActive && selection.count === n ? 'chip-active' : ''}`}
-                disabled={importing}
-                onClick={() => applyPreset(n)}
-              >
+              <Segment key={n} on={!customActive && selection.count === n} onClick={() => chooseCount(n)}>
                 {n}
-              </button>
+              </Segment>
             ))}
-            <button
-              className={`chip ${!customActive && selection.count === null ? 'chip-active' : ''}`}
-              disabled={importing}
-              onClick={() => applyPreset(null)}
-            >
-              All (~{boardMeta.pinCount})
-            </button>
-            <button
-              className={`chip ${customActive ? 'chip-active' : ''}`}
-              disabled={importing}
-              onClick={activateCustom}
-            >
-              Custom
-            </button>
+            <Segment on={!customActive && selection.count === null} onClick={() => chooseCount(null)}>
+              All
+            </Segment>
+            <Segment on={customActive} onClick={() => chooseCustom(customValue)}>
+              Other
+            </Segment>
           </div>
-
           {customActive && (
-            <div className="custom-count-row">
-              <input
-                type="number"
-                min={1}
-                max={MAX_PINS}
-                placeholder={`1–${MAX_PINS}`}
-                value={customValue}
-                disabled={importing}
-                onChange={(e) => handleCustomChange(e.target.value)}
-              />
-              {customIsInvalid && <span className="custom-count-hint">Enter a number between 1 and {MAX_PINS}</span>}
+            <input
+              className="field field-count"
+              type="number"
+              aria-label="Number of pins"
+              autoFocus
+              min={1}
+              max={MAX_PINS}
+              placeholder={`1 to ${MAX_PINS}`}
+              value={customValue}
+              aria-invalid={customInvalid && customValue !== ''}
+              onChange={(e) => chooseCustom(e.target.value)}
+            />
+          )}
+          {customInvalid && customValue !== '' && <p className="hint">Enter a whole number from 1 to {MAX_PINS}.</p>}
+          {showDirection && (
+            <div className="segments segments-2">
+              <Segment on={selection.direction === 'newest'} onClick={() => chooseDirection('newest')}>
+                Newest
+              </Segment>
+              <Segment on={selection.direction === 'oldest'} onClick={() => chooseDirection('oldest')}>
+                Oldest
+              </Segment>
             </div>
           )}
+        </fieldset>
 
-          {selection.count !== null && (
-            <>
-              <div className="field-label">Which ones</div>
-              <div className="chip-row">
-                <button
-                  className={`chip ${selection.direction === 'newest' ? 'chip-active' : ''}`}
-                  disabled={importing}
-                  onClick={() => setSelection((s) => ({ ...s, direction: 'newest' }))}
-                >
-                  Newest
-                </button>
-                <button
-                  className={`chip ${selection.direction === 'oldest' ? 'chip-active' : ''}`}
-                  disabled={importing}
-                  onClick={() => setSelection((s) => ({ ...s, direction: 'oldest' }))}
-                >
-                  Oldest
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      <div className="section">
-        <div className="section-title-row">
-          <span className="section-title">Settings</span>
-          <span className="free-badge">FREE</span>
-        </div>
-        {SETTINGS.map((setting) => (
-          <label className="setting-row" key={setting.key}>
-            <input
-              type="checkbox"
-              checked={options[setting.key]}
-              disabled={importing}
-              onChange={() => toggle(setting.key)}
-            />
-            <span>
-              <span className="setting-label">{setting.label}</span>
-              <span className="setting-description">{setting.description}</span>
-            </span>
-          </label>
-        ))}
+        <fieldset disabled={importing}>
+          <legend>Include</legend>
+          <div className="options">
+            {SETTINGS.map(({ key, label, description, wide, Art }) => (
+              <label className={`option ${wide ? 'option-wide' : ''}`} key={key}>
+                <input type="checkbox" checked={options[key]} onChange={() => toggle(key)} />
+                <span className="option-art">
+                  <Art on={options[key]} />
+                  <i className="tick" />
+                </span>
+                <span className="option-label">{label}</span>
+                <span className="option-description">{description}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {noticeBox}
       </div>
 
-      {boardMeta && !importing && (
-        <button className="btn btn-primary btn-full" disabled={customIsInvalid} onClick={handleImport}>
-          Import
-        </button>
+      <div className="to">
+        {importing ? (
+          <div className="action action-busy">
+            <span role="status">
+              {phase === 'finding' ? 'Finding pins' : 'Placing images'}
+              <span className="detail">{detail || '\u00a0'}</span>
+            </span>
+            <button type="button" className="link" onClick={handleCancel}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="action" disabled={customInvalid} onClick={handleImport}>
+            {phase === 'done' ? 'Import again' : importLabel}
+          </button>
+        )}
+        <Arrow busy={phase === 'finding'} progress={progress} />
+      </div>
+    </div>
+  );
+}
+
+function Segment({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" className="segment" aria-pressed={on} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+// A stand-in for an imported image.
+function Pic({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return (
+    <svg x={x} y={y} width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+      <rect width={w} height={h} fill="#ffb8cc" />
+      <circle cx={w * 0.68} cy={h * 0.34} r={Math.min(w, h) * 0.17} fill="#ff5436" />
+      <path d={`M0 ${h}V${h * 0.78}L${w * 0.34} ${h * 0.46}L${w} ${h}Z`} fill="#fff" />
+    </svg>
+  );
+}
+
+function Art({ width = 100, children }: { width?: number; children: React.ReactNode }) {
+  return (
+    <svg viewBox={`0 0 ${width} 60`} aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function ColorBarsArt({ on }: { on: boolean }) {
+  return (
+    <Art width={204}>
+      {[22, 78, 134].map((x) => (
+        <g key={x}>
+          <Pic x={x} y={on ? 9 : 13} w={48} h={34} />
+          {on && (
+            <>
+              <rect x={x} y={46} width={30} height={6} fill="#ffb8cc" />
+              <rect x={x + 30} y={46} width={11} height={6} fill="#fff" />
+              <rect x={x + 41} y={46} width={7} height={6} fill="#ff5436" />
+            </>
+          )}
+        </g>
+      ))}
+    </Art>
+  );
+}
+
+function SectionsArt({ on }: { on: boolean }) {
+  const cells = on ? [[15, 26], [15, 39], [57, 26], [57, 39]] : [[24, 14], [51, 14], [24, 32], [51, 32]];
+  return (
+    <Art>
+      {on &&
+        [10, 52].map((x) => (
+          <g key={x}>
+            <rect x={x} y={14} width={20} height={4} fill="#ff5436" />
+            <rect x={x + 1} y={22} width={36} height={32} fill="none" stroke="#ff5436" strokeWidth={2} />
+          </g>
+        ))}
+      {cells.map(([x, y]) => (
+        <Pic key={`${x}-${y}`} x={on ? x + 2 : x} y={y} w={24} h={on ? 11 : 15} />
+      ))}
+    </Art>
+  );
+}
+
+function FullSizeArt({ on }: { on: boolean }) {
+  return <Art>{on ? <Pic x={12} y={6} w={76} h={48} /> : <Pic x={36} y={21} w={28} h={18} />}</Art>;
+}
+
+function CarouselArt({ on }: { on: boolean }) {
+  return (
+    <Art>
+      {on ? (
+        [8, 37, 66].map((x) => <Pic key={x} x={x} y={22} w={26} h={30} />)
+      ) : (
+        <>
+          <rect x={51} y={19} width={18} height={22} fill="none" stroke="#4a0820" strokeDasharray="3 2.4" />
+          <rect x={45} y={17} width={18} height={26} fill="#ffe3eb" stroke="#4a0820" strokeDasharray="3 2.4" />
+          <Pic x={31} y={15} w={26} h={30} />
+        </>
       )}
+    </Art>
+  );
+}
 
-      {importing && (
-        <button className="btn btn-secondary btn-cancel" onClick={handleCancel}>
-          Cancel
-        </button>
+function SourceLinkArt({ on }: { on: boolean }) {
+  return (
+    <Art>
+      <Pic x={26} y={13} w={48} h={34} />
+      {on && (
+        <g>
+          <circle cx={74} cy={45} r={11} fill="#ff5436" stroke="#4a0820" strokeWidth={2} />
+          <path d="M70 49L78 41M71.5 41H78V47.5" fill="none" stroke="#4a0820" strokeWidth={2.4} />
+        </g>
       )}
+    </Art>
+  );
+}
 
-      {status && <div className="status-bar">{status}</div>}
-
-      <div className="footer-note">No credits, no limits — this build is 100% free.</div>
+// The two I's of the icon. The pink one sinks into the red one as images land.
+function Arrow({ busy, progress = 0 }: { busy: boolean; progress?: number }) {
+  return (
+    <div className={`arrow ${busy ? 'arrow-busy' : ''}`} style={{ '--p': progress } as React.CSSProperties} aria-hidden="true">
+      <i className="arrow-to" />
+      <i className="arrow-from" />
     </div>
   );
 }

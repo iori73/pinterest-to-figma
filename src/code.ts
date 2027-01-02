@@ -8,7 +8,7 @@ const COLOR_BAR_GAP = 6;
 
 figma.showUI(__html__, {
   width: 340,
-  height: 560,
+  height: 640,
   themeColors: true,
 });
 
@@ -250,6 +250,9 @@ figma.ui.onmessage = async (message: MessageToPlugin) => {
       break;
     case 'import-board':
       await importBoard(message.boardUrl, message.options, message.layout, message.selection);
+      break;
+    case 'open-pinterest':
+      figma.openExternal('https://www.pinterest.com/');
       break;
     case 'cancel-import':
       currentRun++;

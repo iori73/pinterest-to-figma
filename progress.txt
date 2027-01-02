@@ -226,3 +226,55 @@
   - アイコンは最初、横向きの椅子が小文字の h に見えたので、正面から見た椅子に描き直した
 - 9月の別案（2990416、パレットグリッド）は使わない
 - 次: Figma の掲載ページでアイコンとカバーを差し替える（公開は河野）→ その後、ポートフォリオの p2f-icon / p2f-cover も差し替え
+
+[2027-01-02] アイコンとカバーを独自のブランドで作り直し（assets/wall/。assets/bold/ は不採用）
+- 河野が assets/bold/ を却下: Font Sense と色・フォント・レイアウトがほぼ同じで、このプラグインの独自性が無い
+- 概念: 高さの違うピンを隙間なく並べる、というプラグインの動作を文字にした。1文字＝1枚のピン。アイコンは P と F の2枚
+- 色: ワイン #4A0820（地）、ピンク #FFB8CC（PINTEREST / P）、朱 #FF5436（TO FIGMA / F）、ローズ #8E1D42（空のピン）
+- 書体: 既存フォントは使わず scripts/build-wall.py で描いた文字。高さを変えても列が埋まる
+- 書き出し: python3 scripts/build-wall.py → scripts/render-asset.cjs
+- 確認: Font Sense・Vertical Japanese Text・PPTX to Figma のカバーと並べて、型が重ならないことを見た
+- 次: 河野の確認 → 掲載ページで差し替え（公開は河野）→ ポートフォリオの p2f-icon / p2f-cover
+
+[2027-01-02] アイコンとカバーの B 版を追加（assets/terminals/）。A 版（assets/wall/）も残し、どちらにするかは河野が選ぶ
+- 河野の希望: Pinterest と Figma の昔のロゴに共通する、スクリプト体・セリフ体の時期の感じにする
+- 共通点として使ったもの: 線の先の丸い玉と、巻く曲線。ロゴの形そのものは写していない
+- 概念: 玉＝ピンの頭。i・f・g・a の玉を丸に置き換え、2つの単語で色を交換した
+- 書体: Pinterest は Oleo Script Swash Caps Bold、to figma は Playfair Display Black（どちらも Google Fonts）。色は A 版と同じ
+- 元データは Figma（アウトライン化済み）: https://www.figma.com/design/YoJY5zBTr7nbpN66yg62yL
+
+[2027-01-02] 「I が矢印」のデザインに決定。アイコン・カバー・プラグインの画面を作り直し
+- 河野が案1を採用: PINTEREST の I と FIGMA の I が共通なので、ピンクの I を矢印にして朱の I に刺す。カバーではこの矢印が「to」の代わり
+- 実物: assets/arrow/（icon-128.png、cover.png、svg）。元は scripts/build-arrow.py（輪郭を計算して描く。フォント不使用）
+- 色: ワイン #4A0820、ピンク #FFB8CC、朱 #FF5436。白い背景だと小さいときにピンクが消えるので、背景はワイン
+- A 版（assets/wall/）・B 版（assets/terminals/）・最初の版（assets/bold/）は不採用
+- プラグインの画面（src/ui.tsx、src/ui.css）: 上のピンク＝Pinterest 側、下の朱＝Figma 側で次に押すボタン。画像が置かれる割合だけピンクの I が沈む
+  - 設定はボードを読み込んだ後だけ出す。ダークモードの背景に対応。ウィンドウの高さ 560→640
+  - 読み込み・取り込みの処理とメッセージの形は変えていない
+- 確認: ビルドと型チェック、ブラウザで9つの状態＋進み具合5段階＋キャンセル。Figma デスクトップでの実機確認はまだ
+- 次: 河野の実機確認 → PR #7 をマージ → Publish new version（画面・アイコン・カバーを一緒に）→ ポートフォリオの画像を差し替え
+- 画像の作業場は Figma の Thumbnail-Icon ファイル（河野の指定）。完成版のアイコン・カバー・画面はここの Pinterest to Figma セクションに置いた:
+  https://www.figma.com/design/t1TmZXTMJG8QpnIyEwnXBu/Thumbnail-Icon?node-id=1600-842
+  途中の案（A・B・C 版、ロゴの資料）は別ファイル YoJY5zBTr7nbpN66yg62yL に残っている。今後は使わない
+- 河野の指摘「チェックボックスだけでなく、プレビューのような絵がほしい」→ Include の5項目を絵のタイルにした。オフは「入れない状態」、オンは「入れた状態」の絵に変わる（src/ui.tsx の *Art）。項目名は Sections / Full size / Carousels に短縮。送る設定の中身は同じ
+- Figma デスクトップで新しい画面が出ることは河野の画面で確認。ボードの取り込みまで通す確認はまだ
+- Figma が読むのは本体フォルダの dist/。ブランチのビルドを試すときは、ここに dist をコピーする
+- 河野の指摘「URL を貼るには先に Pinterest を開く必要がある」→ 最初の画面に「Open Pinterest」を追加。figma.openExternal で https://www.pinterest.com/ をブラウザで開く。説明は「Open a public board there, then copy its link.」
+- 最初の画面のスクロールバー（河野の画面に出ていた）: 表示できる高さが約436px 未満だと再現。低い画面では下の朱の面が先に縮むようにした。河野の画面での原因がこれかは未確認
+- 公開フォームのサムネイルは 1920x1080 推奨。1920x960 のカバーは左右が切れた（河野の画面で確認）→ cover を 1920x1080 で作り直し、カルーセル carousel1.png（画面3つ）も 1920x1080 で追加
+
+[2027-01-02] Version 3 を公開（河野）。公開ページで Version 3・ユーザー242人・カバーが切れていないことを確認
+- 公開した中身: PR #7 のビルド。画面・アイコン・カバー・掲載文を更新
+- 再発防止: カバーのサイズ間違いは、共通の手順書が 1920x960 のままだったのが原因（この記録には前から 1920x1080 と書いてあった）。共通ツール ~/dev/figma-plugin/tools/community-image.cjs を作り、手順書と CLAUDE.md を直した。この repo の render-asset.cjs も、違うサイズの cover / carousel / icon を書き出さない
+- 残り: PR #7 のマージ（河野の確認後）、ポートフォリオの画像の差し替え
+
+[2027-01-02] カバーに「to」を追加（河野のアイデア）。掲載ページにはまだ出していない
+- ピンクの矢印の先端に、縦に読む「to」をくり抜く。河野が置いた2案のうち、「o」が矢印の中心線に乗る右側を採用
+- 「o」が矢印の縁に触れていたので上げ、縁とのすき間をほかの文字と同じ 14px にした（scripts/build-arrow.py の to()）
+- アイコンには入れない（128px ではつぶれる）
+- 次: 河野が掲載ページのカバーを差し替え → ポートフォリオの p2f-cover も差し替え（PR #384 は「to」の無い版）
+
+[2027-01-02] Version 4 を公開（河野）。カバーを「to」入りに差し替え
+- 公開ページの画像が assets/arrow/cover.png と同じファイルであることを確認（ハッシュが一致）。ユーザー242人
+- ブランチ cover-with-to の内容は PR #7（wall-icon-cover）に入れた
+- 残り: PR #7 と、ポートフォリオの PR #384（「to」入りに更新済み）のマージ
