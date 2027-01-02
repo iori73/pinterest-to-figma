@@ -226,3 +226,12 @@
   - アイコンは最初、横向きの椅子が小文字の h に見えたので、正面から見た椅子に描き直した
 - 9月の別案（2990416、パレットグリッド）は使わない
 - 次: Figma の掲載ページでアイコンとカバーを差し替える（公開は河野）→ その後、ポートフォリオの p2f-icon / p2f-cover も差し替え
+
+[2027-01-02] アイコンとカバーを独自のブランドで作り直し（assets/wall/。assets/bold/ は不採用）
+- 河野が assets/bold/ を却下: Font Sense と色・フォント・レイアウトがほぼ同じで、このプラグインの独自性が無い
+- 概念: 高さの違うピンを隙間なく並べる、というプラグインの動作を文字にした。1文字＝1枚のピン。アイコンは P と F の2枚
+- 色: ワイン #4A0820（地）、ピンク #FFB8CC（PINTEREST / P）、朱 #FF5436（TO FIGMA / F）、ローズ #8E1D42（空のピン）
+- 書体: 既存フォントは使わず scripts/build-wall.py で描いた文字。高さを変えても列が埋まる
+- 書き出し: python3 scripts/build-wall.py → scripts/render-asset.cjs
+- 確認: Font Sense・Vertical Japanese Text・PPTX to Figma のカバーと並べて、型が重ならないことを見た
+- 次: 河野の確認 → 掲載ページで差し替え（公開は河野）→ ポートフォリオの p2f-icon / p2f-cover

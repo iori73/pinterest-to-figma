@@ -49,8 +49,8 @@ else).
   https://www.figma.com/community/plugin/1678794201557473584
 - Version 2 fixes "Newest" missing recently saved pins and "All" stopping at
   25 pins (#3)
-- Next: replace the listing's icon and cover with `assets/bold/icon-128.png`
-  and `assets/bold/cover.png`
+- Next: replace the listing's icon and cover with `assets/wall/icon-128.png`
+  and `assets/wall/cover.png`
 
 ## What it does
 
