@@ -43,6 +43,15 @@ comment at the top of `worker/pinterest-proxy.js` for exactly what it
 relays and why (only `*.pinterest.com` and `*.pinimg.com` targets — nothing
 else).
 
+## Status (January 1, 2027)
+
+- **Live on Figma Community: Version 1** (September 7, 2026), about 240 users:
+  https://www.figma.com/community/plugin/1678794201557473584
+- **`main` is ahead of the live version.** It fixes "Newest" missing recently
+  saved pins and "All" stopping at 25 pins (#3). Checked in Figma desktop,
+  not yet published
+- Next: publish `main` as Version 2
+
 ## What it does
 
 1. Paste a public Pinterest board URL (e.g. `https://www.pinterest.com/username/board-name/`
