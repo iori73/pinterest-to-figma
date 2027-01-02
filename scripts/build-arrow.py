@@ -80,7 +80,7 @@ def svg(w, h, body):
 
 
 def cover():
-    W, H, M, G = 1920, 960, 40, 14; h1, pw, iw = 316, 270, 168
+    W, H, M, G = 1920, 1080, 40, 14; h1, pw, iw = 352, 270, 168  # Figma crops any other ratio
     y2 = M + h1 + G; h2 = H - M - y2; x0 = M + pw + iw + 2 * G
     o = letter('P', M, M, pw, h1, PINK, 18, 27) + letter('F', M, y2, pw, h2, RED, 18, 0) + arrow(M + pw + G, M, h1, y2, h2, iw, G)
     for text, natural, y, h, fill, hole in (('NTEREST', (234, 216, 208, 238, 208, 206, 216), M, h1, PINK, 23), ('GMA', (285, 345, 262), y2, h2, RED, 46)):

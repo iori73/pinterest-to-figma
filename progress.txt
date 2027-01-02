@@ -261,3 +261,4 @@
 - Figma が読むのは本体フォルダの dist/。ブランチのビルドを試すときは、ここに dist をコピーする
 - 河野の指摘「URL を貼るには先に Pinterest を開く必要がある」→ 最初の画面に「Open Pinterest」を追加。figma.openExternal で https://www.pinterest.com/ をブラウザで開く。説明は「Open a public board there, then copy its link.」
 - 最初の画面のスクロールバー（河野の画面に出ていた）: 表示できる高さが約436px 未満だと再現。低い画面では下の朱の面が先に縮むようにした。河野の画面での原因がこれかは未確認
+- 公開フォームのサムネイルは 1920x1080 推奨。1920x960 のカバーは左右が切れた（河野の画面で確認）→ cover を 1920x1080 で作り直し、カルーセル carousel1.png（画面3つ）も 1920x1080 で追加
