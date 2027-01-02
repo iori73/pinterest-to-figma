@@ -82,4 +82,5 @@ export type MessageToPlugin =
       layout: LayoutOptions;
       selection: ImportSelection;
     }
+  | { type: 'open-pinterest' }
   | { type: 'cancel-import' };

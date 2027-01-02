@@ -198,7 +198,13 @@ function App() {
               setNotice(null);
             }}
           />
-          <p className="hint">Public boards only. Free, no sign-in.</p>
+          <button type="button" className="open-pinterest" onClick={() => post({ type: 'open-pinterest' })}>
+            Open Pinterest
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+              <path d="M2 10L9.5 2.5M3.5 2H10V8.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+          <p className="hint">Open a public board there, then copy its link.</p>
           {noticeBox}
         </div>
         <div className="to">

@@ -251,6 +251,9 @@ figma.ui.onmessage = async (message: MessageToPlugin) => {
     case 'import-board':
       await importBoard(message.boardUrl, message.options, message.layout, message.selection);
       break;
+    case 'open-pinterest':
+      figma.openExternal('https://www.pinterest.com/');
+      break;
     case 'cancel-import':
       currentRun++;
       break;

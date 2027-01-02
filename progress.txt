@@ -259,3 +259,5 @@
 - 河野の指摘「チェックボックスだけでなく、プレビューのような絵がほしい」→ Include の5項目を絵のタイルにした。オフは「入れない状態」、オンは「入れた状態」の絵に変わる（src/ui.tsx の *Art）。項目名は Sections / Full size / Carousels に短縮。送る設定の中身は同じ
 - Figma デスクトップで新しい画面が出ることは河野の画面で確認。ボードの取り込みまで通す確認はまだ
 - Figma が読むのは本体フォルダの dist/。ブランチのビルドを試すときは、ここに dist をコピーする
+- 河野の指摘「URL を貼るには先に Pinterest を開く必要がある」→ 最初の画面に「Open Pinterest」を追加。figma.openExternal で https://www.pinterest.com/ をブラウザで開く。説明は「Open a public board there, then copy its link.」
+- 最初の画面のスクロールバー（河野の画面に出ていた）: 表示できる高さが約436px 未満だと再現。低い画面では下の朱の面が先に縮むようにした。河野の画面での原因がこれかは未確認
