@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the Community icon and cover: PINTEREST over FIGMA, where the pink I is
-an arrow driven into the red I. That arrow stands for the "to" in the name.
+an arrow driven into the red I. On the cover the arrow carries the word "to".
 
 Every letter is one outline built for the box it fills, so curves stay round at
 any width. No font is used.
@@ -75,6 +75,19 @@ def arrow(x, y1, h1, y2, h2, w, gap):
     return f'<path id="I-Pinterest" d="{"".join(a.d)}" fill="{PINK}"/><path id="I-Figma" d="{"".join(b.d)}" fill="{RED}"/>'
 
 
+def to(x, y1, h1, w, gap, h=112):
+    """The word "to", cut out of the pink arrow and read down it. The o sits on the
+    arrow's axis, one gap away from both edges of the point."""
+    s, l, bar, r, q = .34 * h, .13 * h, .20 * h, .30 * h, .07 * h
+    tw, top, R, d = .60 * h, .24 * h, .38 * h, .46 * w
+    t = Pen(0, 0).M(l, 0).H(l + s).V(top).H(tw).V(top + bar).H(l + s).V(h - bar - q).A(q, l + s + q, h - bar, 0).H(tw).V(h).H(l + r).A(r, l, h - r).V(top + bar).H(0).V(top).H(l).Z()
+    cx, cy = tw + .06 * h + R, h - R
+    o = Pen(0, 0).hole(cx, cy, R).hole(cx, cy, .115 * h)
+    oy = y1 + h1 + d - (R + gap) * sqrt(1 + (2 * d / w) ** 2)   # centre of the o on the canvas
+    return (f'<g id="to" transform="translate({x + w / 2 + cy:.3f} {oy - cx:.3f}) rotate(90)" fill="{WINE}" fill-rule="evenodd">'
+            f'<path id="t" d="{"".join(t.d)}"/><path id="o" d="{"".join(o.d)}"/></g>')
+
+
 def svg(w, h, body):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect width="{w}" height="{h}" fill="{WINE}"/>{body}</svg>'
 
@@ -87,7 +100,7 @@ def cover():
         unit, x = (W - M - x0 - G * (len(text) - 1)) / sum(natural), x0
         for ch, n in zip(text, natural):
             o += letter(ch, x, y, n * unit, h, fill, 18, hole); x += n * unit + G
-    return svg(W, H, o)
+    return svg(W, H, o + to(M + pw + G, M, h1, iw, G))
 
 
 def icon():
