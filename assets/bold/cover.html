@@ -1,0 +1,86 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_bold.css">
+<style>
+  body { width: 960px; height: 480px; background: var(--cream); }
+  /* A pin: flat picture + the colour bar the plugin draws under it. Bar data: bars.js, measured by scripts/measure-bars.mjs. */
+  .pin { position: absolute; width: 160px; overflow: hidden; }
+  .pin svg { display: block; position: absolute; left: 0; top: 0; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; display: flex; border: solid var(--cream); border-width: 5px 0 0; }
+  .sel { position: absolute; border: 2px solid var(--blue); z-index: 8; }
+  .sel i { position: absolute; width: 10px; height: 10px; background: #fff; border: 2px solid var(--blue); }
+  .sel i:nth-child(1) { left: -6px; top: -6px; } .sel i:nth-child(2) { right: -6px; top: -6px; }
+  .sel i:nth-child(3) { left: -6px; bottom: -6px; } .sel i:nth-child(4) { right: -6px; bottom: -6px; }
+  .sel b { position: absolute; left: 50%; transform: translateX(-50%); bottom: -34px; background: var(--blue); color: #fff;
+           font: 800 13px/1 'Inter'; padding: 5px 8px; border-radius: 5px; white-space: nowrap; }
+  .cur .tag { font-family: 'Inter'; font-weight: 800; font-size: 16px; letter-spacing: -.01em; }
+</style></head><body>
+
+<div class="pin" id="chair" style="left:0;top:0;height:250px"><svg width="160" height="230">
+  <rect width="160" height="236" fill="var(--pink)"/>
+  <path transform="translate(-9 4) scale(2.55)" d="M22 37V26a13 13 0 0 1 26 0v11z M26 36h4v9h-4z M40 36h4v9h-4z M18 43h34v8H18z M21 50h7l-4 29h-6z M42 50h7l3 29h-6z" fill="var(--black)"/></svg></div>
+
+<div class="pin" id="sunset" style="left:0;top:250px;height:230px"><svg width="160" height="210">
+  <rect width="160" height="216" fill="var(--yellow)"/><path d="M20 160a60 60 0 0 1 120 0z" fill="var(--orange)"/>
+  <rect y="160" width="160" height="56" fill="var(--black)"/>
+  <path d="M42 174h76v6H42z M56 188h48v6H56z" fill="var(--orange)"/></svg></div>
+
+<div class="pin" id="moon" style="left:160px;top:0;height:166px"><svg width="160" height="146">
+  <rect width="160" height="152" fill="var(--blue)"/><circle cx="80" cy="74" r="42" fill="var(--cream)"/></svg></div>
+
+<div class="pin" id="flower" style="left:160px;top:166px;height:314px"><svg width="160" height="294">
+  <rect width="160" height="300" fill="var(--green)"/>
+  <rect x="74" y="120" width="12" height="180" fill="var(--black)"/>
+  <path d="M80 262c-34 0-52-22-52-50 34 0 52 20 52 50z M80 236c34 0 52-22 52-50-34 0-52 20-52 50z" fill="var(--black)"/>
+  <g fill="var(--cream)" transform="translate(80 104)">
+    <circle cy="-36" r="26"/><circle cy="-36" r="26" transform="rotate(60)"/><circle cy="-36" r="26" transform="rotate(120)"/>
+    <circle cy="-36" r="26" transform="rotate(180)"/><circle cy="-36" r="26" transform="rotate(240)"/><circle cy="-36" r="26" transform="rotate(300)"/>
+    <circle r="23" fill="var(--black)"/></g></svg></div>
+
+<div class="pin" id="citrus" style="left:320px;top:348px;height:132px"><svg width="160" height="112">
+  <rect width="160" height="120" fill="var(--purple)"/><circle cx="80" cy="120" r="74" fill="var(--orange)"/><circle cx="80" cy="120" r="64" fill="var(--cream)"/>
+  <g fill="var(--orange)" transform="translate(80 120)">
+    <path id="s" d="M0 -8L-15 -48Q0 -62 15 -48z"/><path d="M0 -8L-15 -48Q0 -62 15 -48z" transform="rotate(40)"/><path d="M0 -8L-15 -48Q0 -62 15 -48z" transform="rotate(-40)"/>
+    <path d="M0 -8L-15 -48Q0 -62 15 -48z" transform="rotate(80)"/><path d="M0 -8L-15 -48Q0 -62 15 -48z" transform="rotate(-80)"/></g></svg></div>
+
+<div class="pin" id="lamp" style="left:480px;top:332px;height:148px"><svg width="160" height="128">
+  <rect width="160" height="152" fill="var(--black)"/><rect x="77" width="6" height="44" fill="var(--cream)"/>
+  <path d="M36 92a44 48 0 0 1 88 0z" fill="var(--pink)"/><path d="M48 92h64l34 60H14z" fill="var(--yellow)"/></svg></div>
+
+<div class="pin" id="type" style="left:640px;top:360px;height:120px"><svg width="160" height="100">
+  <rect width="160" height="108" fill="var(--green)"/>
+  <text x="80" y="88" text-anchor="middle" style="font-family:'Bodoni 72'" font-weight="700" font-size="116" fill="var(--black)">&amp;</text></svg></div>
+
+<div class="pin" id="waves" style="left:800px;top:338px;height:142px"><svg width="160" height="122">
+  <rect width="160" height="138" fill="var(--orange)"/>
+  <g fill="var(--cream)"><circle cx="40" cy="76" r="40"/><circle cx="120" cy="76" r="40"/></g>
+  <g fill="var(--blue)"><circle cx="0" cy="110" r="40"/><circle cx="80" cy="110" r="40"/><circle cx="160" cy="110" r="40"/></g>
+  <g fill="var(--black)"><circle cx="40" cy="146" r="40"/><circle cx="120" cy="146" r="40"/></g></svg></div>
+
+<!-- the name -->
+<p id="name" class="a" style="font-weight:900; font-size:106px; line-height:.88; letter-spacing:-.055em; color:var(--black); left:388px; top:30px;">Pinterest<br>to Figma</p>
+<div class="sel" id="sel"><i></i><i></i><i></i><i></i><b>Up to 500 pins at once</b></div>
+<p class="a" style="font-weight:800; font-size:19px; letter-spacing:-.01em; color:var(--black); left:390px; top:292px;">Paste a board link. Get the images and their colors.</p>
+
+<script src="bars.js"></script>
+<script>
+  for (const [id, segs] of Object.entries(window.BARS || {})) {
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.innerHTML = segs.map(s => `<span style="width:${s.percent}%;background:${s.hex}"></span>`).join('');
+    document.getElementById(id).append(bar);
+  }
+  // A cursor points at one bar segment; its tag is that colour's own code, on that colour.
+  function cursor(id, i, ink, at) {
+    const s = BARS[id][i], r = document.querySelectorAll(`#${id} .bar span`)[i].getBoundingClientRect();
+    add(r.left + r.width * at - 3, r.top + 5, s.hex, `${s.hex.toUpperCase()} ${Math.round(s.percent)}%`, ink);
+  }
+  function add(x, y, fill, text, ink) {
+    document.body.insertAdjacentHTML('beforeend', `<div class="cur" style="left:${x}px;top:${y}px">
+      <svg viewBox="0 0 24 24"><path d="M3 2 L21 11 L12.5 13.2 L9 22 Z" fill="${fill}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span class="tag" style="background:${fill};color:${ink}">${text}</span></div>`);
+  }
+  document.fonts.ready.then(() => requestAnimationFrame(() => {
+    const r = document.getElementById('name').getBoundingClientRect(), s = document.getElementById('sel').style;
+    s.left = r.left - 12 + 'px'; s.top = r.top - 6 + 'px'; s.width = r.width + 24 + 'px'; s.height = r.height + 24 + 'px';
+    if (window.BARS) { cursor('chair', 0, 'var(--black)', .12); cursor('moon', 0, '#fff', .42); }
+  }));
+</script></body></html>
